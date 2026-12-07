@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Call Recordings</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+      </div>
+      <div>
+        <h1>Call Recordings</h1>
+        <p class="sub">Teams &amp; phone calls · <span id="tzNote"></span></p>
+      </div>
+      <span id="modeBadge" class="badge">…</span>
+    </div>
+    <button id="refreshBtn" class="primary">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+      Refresh
+    </button>
+  </header>
+
+  <main>
+    <section class="card filterbar" aria-label="Date and time filters">
+      <div class="fgroup">
+        <div class="flabel">Date</div>
+        <div class="frow">
+          <div class="presets" role="group" aria-label="Quick date ranges">
+            <button data-preset="today">Today</button>
+            <button data-preset="yesterday">Yesterday</button>
+            <button data-preset="7" class="active">Last 7 days</button>
+            <button data-preset="30">Last 30 days</button>
+          </div>
+          <label class="field">From <input type="date" id="fromDate" /></label>
+          <label class="field">To <input type="date" id="toDate" /></label>
+        </div>
+      </div>
+      <div class="fgroup">
+        <div class="flabel">Time of day</div>
+        <div class="frow">
+          <div class="presets" role="group" aria-label="Quick time ranges">
+            <button data-time="">All day</button>
+            <button data-time="09:00-17:00">9 AM – 5 PM</button>
+            <button data-time="17:00-09:00">After hours</button>
+          </div>
+          <label class="field">From <input type="time" id="fromTime" /></label>
+          <label class="field">To <input type="time" id="toTime" /></label>
+        </div>
+      </div>
+      <div class="fsummary muted" id="filterSummary"></div>
+    </section>
+
+    <div id="warnings"></div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="insights">
+      <div class="card">
+        <div class="card-head"><h2>Calls per day</h2><span class="muted" id="perDayNote"></span></div>
+        <div id="perDay" class="perday"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Most active people</h2><span class="muted">by number of calls</span></div>
+        <div id="topPeople" class="toplist"></div>
+      </div>
+    </section>
+
+    <section class="card table-card">
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 5L20.5 19zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9"/></svg>
+          <input id="search" type="search" placeholder="Search name, email or phone number…" />
+        </div>
+        <select id="typeFilter" aria-label="Call type">
+          <option value="">All call types</option>
+          <option value="peerToPeer">Teams 1:1 call</option>
+          <option value="groupCall">Group call / meeting</option>
+          <option value="pstn">Phone (PSTN)</option>
+        </select>
+        <select id="dirFilter" aria-label="Direction">
+          <option value="">Any direction</option>
+          <option value="inbound">Inbound (received)</option>
+          <option value="outbound">Outbound (dialled)</option>
+          <option value="internal">Internal calls</option>
+          <option value="external">External calls</option>
+        </select>
+        <label class="check"><input type="checkbox" id="recOnly" /> Recorded only</label>
+        <span class="count" id="resultCount"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="start" class="sortable">Date &amp; time</th>
+              <th data-sort="from" class="sortable">Caller</th>
+              <th aria-label="direction"></th>
+              <th>Called</th>
+              <th>Type</th>
+              <th data-sort="durationSec" class="sortable num">Duration</th>
+              <th class="center">Recording</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty hidden"></div>
+        <div id="loading" class="loading hidden"><div class="spinner"></div>Loading calls…</div>
+      </div>
+      <div class="pager">
+        <button id="prevPage">← Prev</button>
+        <span id="pageInfo"></span>
+        <button id="nextPage">Next →</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Call detail drawer -->
+  <div id="scrim" class="scrim hidden"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Call details</h2>
+      <button id="closeDrawer" class="icon" aria-label="Close">✕</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- Sticky player -->
+  <footer id="player" class="player hidden">
+    <div class="player-info">
+      <div class="now">Now playing</div>
+      <div id="playerTitle" class="ptitle"></div>
+      <div id="playerSub" class="psub"></div>
+    </div>
+    <div class="player-media">
+      <video id="media" controls preload="metadata" playsinline></video>
+    </div>
+    <div class="player-actions">
+      <div class="speed" role="group" aria-label="Playback speed">
+        <button data-rate="1" class="active">1×</button>
+        <button data-rate="1.25">1.25×</button>
+        <button data-rate="1.5">1.5×</button>
+        <button data-rate="2">2×</button>
+      </div>
+      <button id="toggleVideo" title="Show/hide video">Video</button>
+      <a id="downloadLink" class="btn" href="#" download>Download</a>
+      <button id="closePlayer" class="icon" aria-label="Close player">✕</button>
+    </div>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
