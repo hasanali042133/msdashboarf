@@ -258,6 +258,7 @@ function renderTable() {
 // ---------- drawer ----------
 const findCall = (id) => state.calls.find((c) => c.id === id);
 const streamUrl = (r) => `/api/recordings/${encodeURIComponent(r.id)}/stream`;
+const downloadUrl = (r) => `${streamUrl(r)}?download=1&name=${encodeURIComponent(r.name || '')}`;
 
 async function openDrawer(id) {
   const c = findCall(id);
@@ -285,7 +286,7 @@ async function openDrawer(id) {
           <button class="play" data-play="${esc(c.id)}" data-rec="${i}" title="Play">${PLAY_ICON}</button>
           <div class="meta"><div class="rname" title="${esc(r.name)}">${esc(r.name)}</div>
             <div class="muted">${r.durationMs ? fmtDur(r.durationMs / 1000) + ' · ' : ''}${fmtSize(r.size)}</div></div>
-          <a class="btn" href="${streamUrl(r)}?download=1">Download</a>
+          <a class="btn" href="${downloadUrl(r)}">Download</a>
         </div>`).join('') : '<div class="muted">No recording for this call.</div>'}
       </div>
     </div>
@@ -334,7 +335,7 @@ function play(id, recIndex = 0) {
   media.play().catch(() => {});
   $('#playerTitle').textContent = `${c.from.name} → ${c.to.map((p) => p.name).join(', ') || '—'}`;
   $('#playerSub').textContent = `${fmtFull(c.start)} · ${fmtDur(c.durationSec)} · ${TYPE_LABEL[c.type] || c.type}`;
-  $('#downloadLink').href = `${streamUrl(r)}?download=1`;
+  $('#downloadLink').href = downloadUrl(r);
   $('#player').classList.remove('hidden');
   $('#player').classList.toggle('video-on', false);
   $('#toggleVideo').classList.toggle('hidden', !r.mimeType?.startsWith('video/'));
